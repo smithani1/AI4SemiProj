@@ -1,0 +1,68 @@
+# EtchGuard default config. Values marked [data] are re-derived in Phase 3 (protocol.yaml).
+paths:
+  raw: data/raw
+  interim: data/interim
+  sealed: data/sealed
+  synthetic: data/synthetic
+  outputs: outputs
+
+channels:
+  core: [FLOWCOOLPRESSURE, FLOWCOOLFLOWRATE]
+  extra: [IONGAUGEPRESSURE, ETCHBEAMVOLTAGE, ETCHBEAMCURRENT, ETCHSUPPRESSORVOLTAGE,
+          ETCHSUPPRESSORCURRENT, ETCHGASCHANNEL1READBACK, ETCHPBNGASREADBACK]
+
+active_mask:
+  column: FIXTURESHUTTERPOSITION
+  value: 1
+
+protocol:            # provisional until Phase 3 freezes config/protocol.yaml
+  delta: 4           # [data]
+  W: 60              # [data] 15 * delta
+  H: 6000            # [data] min(100W, 0.25 * median inter-episode interval)
+  L: 600             # max(W, 600)
+  R: 600             # [data] max(10W, p90 recovery)
+  G: 12000           # 2H
+  merge_gap: 3600
+  cotime_gap: 60     # = W
+  min_coverage: 0.8
+  event_min_coverage: 0.5   # d (Gate 1): share of [ev-H, ev) bins that must be scorable
+  gap_factor: 5      # gap = interval > gap_factor * delta
+  persistence: 3
+  # Gate 1 decisions (2026-11-18, see PROGRESS.md decisions log)
+  recovery_rule: gap_only     # c: recovery masking only after data gaps
+  event_anchor: last_row      # f: silent pre-fault events anchored at the last sensor row (silence <= H)
+  close_on_context: false     # e: recipe/step changes do not close alerts
+  lead_buckets:      # [proposed] upper edges in time units (approx. s); A4 of PLAN.md
+    safe_stop: 1800
+    lot_boundary: 3600
+
+models:
+  B:
+    support_bins: 100
+    support_runs: 5
+
+# Phase 6b sensor groups (fixed before attribution runs)
+sensor_groups:
+  cooling: [FLOWCOOLPRESSURE, FLOWCOOLFLOWRATE]
+  beam: [ETCHBEAMVOLTAGE, ETCHBEAMCURRENT]
+  suppressor: [ETCHSUPPRESSORVOLTAGE, ETCHSUPPRESSORCURRENT]
+  gas: [ETCHGASCHANNEL1READBACK, ETCHPBNGASREADBACK]
+  vacuum: [IONGAUGEPRESSURE]
+
+# Optional exploratory analyses (PLAN Phase 4 TL cold-start + figure 13; Phase 6b A3, A4, B2, B4).
+# Exploratory only: none of these can change the selected method, threshold or protocol.
+analysis_extra:
+  a3_permutation: true
+  a4_movers: true
+  b2_classifier: true
+  b4_xcorr: true
+  coldstart: true
+  coldstart_days: [1, 3, 7]   # days of each held-out tool's fit-slice data; "full" always added
+  coldstart_holdout: 4
+  coldstart_epochs: 30
+  day_units: 86400            # time units (approx. s) per day
+  a3_repeats: 10
+  b4_max_lag: 20              # bins
+  min_class_n: 3
+  bootstrap_reps: 1000
+  seed: 42

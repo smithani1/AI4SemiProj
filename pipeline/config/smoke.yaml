@@ -1,0 +1,11 @@
+# Smoke run on synthetic data. Inherits default.yaml; only overrides listed here.
+data_mode: SYNTHETIC
+models:
+  B:
+    support_bins: 30
+    support_runs: 5
+protocol:
+  event_min_coverage: 0.5   # run-start recovery masks ~20% of bins on synthetic data; see PROGRESS decisions
+smoke:
+  threshold: 3.0       # fixed robust-z threshold; real thresholds come from calibrate.py (Phase 5)
+  train_fraction: 0.6  # per tool, by time; Phase 3 replaces this with the episode split

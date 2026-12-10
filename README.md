@@ -47,23 +47,49 @@ Early warning on PHM 2018 is no better than chance.
 
 ## What's in this repo
 
-This is the **public, bare-bones build**: the interactive demo app and its summary results. It does
-not include the full training pipeline or any raw data.
+A bare-bones look at the project: the demo app and the core training code. It has no raw data
+and no full experiment harness.
 
 ```
-app.py                  entry point (Gradio), runs in public mode
-etchguard_app/          app tabs: Overview, LAM wafers, PHM replay, Compare, Ask
+app.py, etchguard_app/  demo app (Gradio): Overview, LAM wafers, PHM replay, Compare, Ask
 etchguard/agent/        "Ask" assistant: question router, answer templates, number checker
-assets/
-  final_results.json    all headline numbers (summary level)
-  public/synthetic/     synthetic traces, events and alerts for the replay tab
-agent.yaml              assistant config (deterministic mode by default)
+assets/                 final_results.json (all headline numbers) + synthetic replay data
+pipeline/               core training code (see below)
 EtchGuard_demo.mp4      demo video
 ```
 
-**Data policy.** The PHM 2018 sensor traces, per-bin scores and fault times are not included.
-PHM 2018 and LAM 9600 appear only as summary numbers in `assets/final_results.json`. The replay tab
-shows synthetic data with planted faults.
+### `pipeline/`: how the detectors are trained
+
+```
+train_lam.py            LAM 9600: fit M0 / E (PCA) / AE on normal wafers, score the faulty ones
+train_synthetic.py      streaming early warning on synthetic etch-tool data (PHM 2018 setup, small)
+config/                 default.yaml (protocol constants), smoke.yaml, lam9600.yaml
+src/etchguard/
+  lam/fdc.py            wafer features, per-experiment centering, M0 / PCA T²+SPE / dense AE
+  features.py           sensor stream -> fixed time bins, per operating context
+  events.py, split.py   fault episodes; per-tool time split with purge gaps
+  models/               streaming detectors: limit (M0), robust_z (B), pca (E), physics (C), autoencoder (AE)
+  alerts.py             persistence rule that turns scores into alerts
+  evaluate.py           alert/event matching, lead time, recall, false-alarm burden
+```
+
+```bash
+cd pipeline
+pip install -r requirements.txt
+python train_synthetic.py   # ~1 min on CPU; makes its own data
+python train_lam.py         # needs MACHINE_Data.mat from eigenvector.com/data/Etch in data/lam9600/raw/
+```
+
+`train_lam.py` reproduces the LAM headline numbers:
+
+```
+M0  faulty caught 14/21   normals flagged 1/22
+E   faulty caught 17/21   normals flagged 2/22
+AE  faulty caught 17/21   normals flagged 2/22
+```
+
+The PHM 2018 runs use the same detector code on the real sensor stream. The PHM data is public
+(PHM Society 2018 Data Challenge), but at about 30 GB it is not included here.
 
 ---
 

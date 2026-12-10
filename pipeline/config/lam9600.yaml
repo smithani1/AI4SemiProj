@@ -1,0 +1,45 @@
+# Phase E: LAM 9600 wafer-level fault detection control. Written before any test scoring.
+# Frozen protocol text: data/lam9600/protocol.yaml. Runner: scripts/run_lam9600.py.
+dataset: lam9600
+task: "Wafer-level fault detection: is this wafer faulty? Not early warning."
+source: https://www.eigenvector.com/data/Etch/index.html
+terms: "No terms of use stated on the source page; treated like PHM 2018: no redistribution, never in git, public builds or external APIs."
+reference: "B.M. Wise, N.B. Gallagher, S.W. Butler, D.D. White, Jr., G.G. Barna, J. Chemometrics 13 (1999) 379-396"
+raw_dir: data/lam9600/raw
+file: MACHINE_Data.mat
+output_dir: outputs/lam9600
+seed: 0
+
+# Rows: the MACHINE file holds etch steps 4 and 5 only; keep both (the whole etch).
+etch_steps: [4, 5]
+# Data quality: a wafer with fewer than this many samples cannot support std or slope.
+min_samples: 10
+# Variables: all 21 MACHINE variables except the clock and the step counter (19 used).
+exclude_variables: ["Time", "Step Number"]
+# Features: per wafer, per variable: mean, std, min, max, slope (least squares per sample).
+scaling: "Subtract the train-normal mean of the wafer's own experiment (29, 31 or 33; known from the wafer name), divide by the pooled std of the centered train features; zero-variance train features are dropped."
+
+split:
+  train: 0.6
+  validation: 0.2
+  test: 0.2
+split_rule: "Normal wafers: per experiment, in wafer-number (time) order, first 60% train, next 20% validation, last 20% test (rounded counts). No shuffling. All faulty wafers go to test only."
+
+detectors:
+  M0: {score: "max |z| over standardized features"}
+  E: {variance: 0.9, score: "max(T2 / mean train T2, SPE / mean train SPE)"}
+  AE: {hidden: [16, 4], epochs: 2000, lr: 0.001, weight_decay: 0.0001,
+       score: "mean squared reconstruction error; dense tanh net d-16-4-16-d, Adam, full batch, CPU, 1 thread, seed 0"}
+
+threshold_rule:
+  max_val_false_alarm_rate: 0.05
+  text: "Per detector: the smallest validation-normal score t such that the share of validation normal wafers with score > t is <= 0.05; a wafer alarms if score > t."
+
+skipped_detectors:
+  C: "C not applicable to LAM 9600: the 19 MACHINE channels are controller set-point and readback signals (flows, powers, tuner positions, impedances, valve). No first-principles relation among them can be fixed in advance without fitting to these data; the nearest candidate (throttle valve position vs pressure and total gas flow) would be a regression learned from normal wafers, which duplicates E."
+  I: "I (supervised) skipped: 21 faulty wafers (one or two per fault type) are too few to train and test a supervised model honestly."
+
+notes:
+  - "RFM_DATA.mat loads cleanly but covers 126 wafers (106 normal, 20 faulty), a different subset than MACHINE (129); kept out so all detectors see one consistent wafer set."
+  - "OES_DATA.mat not used (spec: MACHINE data, RFM optional)."
+  - "Faults were induced by offsetting a controller set point (TCP power, RF power, chamber pressure, BCl3 or Cl2 flow, He chuck pressure); the fault name gives the variable and offset."
