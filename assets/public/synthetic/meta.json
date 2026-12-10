@@ -1,0 +1,22 @@
+{
+ "label": "Synthetic final control, test split (planted faults)",
+ "split": "test",
+ "bundle": "outputs/synthetic/20261123-012132-evaluate-test-abca",
+ "tools": [
+  "S11_M01",
+  "S16_M01",
+  "S18_M01"
+ ],
+ "thresholds": {
+  "M0": 2.316815678482047,
+  "E": 6.81517787072472,
+  "C": 17.548665919908395,
+  "AE": 3.6083790754139593,
+  "I": 6.971909643961919
+ },
+ "protocol": {
+  "H": 6000.0,
+  "L": 600.0
+ },
+ "points": 11623
+}

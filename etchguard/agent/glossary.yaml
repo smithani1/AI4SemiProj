@@ -1,0 +1,155 @@
+# Plain-language glossary for the Ask-tab assistant (explain_term tool). Written from the report's
+# definitions. No numbers here: every number the assistant states comes from a tool result.
+# Each entry: aliases (lower case, matched as words), text (2-3 sentences).
+M0:
+  aliases: [m0, pressure limit, limit alarm, fixed limit, baseline alarm]
+  text: >-
+    M0 is the alarm the tool already has: a fixed limit on FlowCool pressure, scaled to each
+    tool's own normal range. It asks whether anything beats the existing alarm. It uses no fault
+    labels.
+B:
+  aliases: [b, robust z, context z, z-score, z score]
+  text: >-
+    B compares each sensor with what is normal for the same tool, recipe and recipe step, in
+    robust spread units. It asks whether comparing to normal for this recipe step helps. It uses
+    no fault labels and is the building block for E, C and AE.
+E:
+  aliases: [e, pca, t2, spe, hotelling, fdc]
+  text: >-
+    E is PCA monitoring, the standard fab fault-detection method: it learns the normal pattern
+    of all sensors together and flags bins that are extreme inside it or break it. It asks how
+    the fab-standard method does here. It uses no fault labels.
+C:
+  aliases: [c, physics, physics detector, physics model, flow-pressure, flow pressure, residual]
+  text: >-
+    C is the physics detector: cooling pressure should follow coolant flow along a fixed curve,
+    and C alerts when pressure drifts from what the flow predicts. It asks whether a physical
+    prior adds warning. It uses no fault labels and was the detector locked before the test.
+AE:
+  aliases: [ae, autoencoder, auto-encoder, cnn autoencoder, deep model]
+  text: >-
+    AE is a convolutional autoencoder trained on normal multi-sensor windows; it flags what it
+    cannot reconstruct. It asks whether a deep model of normal behaviour helps. It uses no fault
+    labels and needs a full window of valid data, so it abstains often on PHM 2018.
+TL:
+  aliases: [tl, transfer, transfer learning, fine-tune, fine tuned, fleet model]
+  text: >-
+    TL starts from the fleet autoencoder and fine-tunes it on each tool's own normal data. It
+    asks whether per-tool adaptation helps. It uses no fault labels and appears in the backup.
+I:
+  aliases: [supervised, supervised model, gradient boosting, labeled model, labelled model]
+  text: >-
+    I is a supervised gradient-boosting model trained on past shutdowns. It asks what fault
+    labels would buy under the same alert rule and budget. It uses labels, so it is a reference
+    and was never eligible to be selected.
+RF:
+  aliases: [rf, random forest, health score]
+  text: >-
+    RF is a published random-forest health score from the PHM 2018 challenge literature,
+    adapted to our bins. It asks how a published method fares under our rules. It uses labels
+    and is a reference only.
+LSTM-AE:
+  aliases: [lstm, lstm-ae, lstm autoencoder, recurrent]
+  text: >-
+    LSTM-AE is a recurrent autoencoder tried after the lock on validation only. It cannot change
+    the locked result and is not selectable. It uses no fault labels.
+burden:
+  aliases: [burden, false alarm rate, false alert rate, false alarms per]
+  text: >-
+    Burden is the number of false alerts per thousand bins: alerts that are not followed by a
+    shutdown inside the scoring window. It is what the alarm budget limits.
+alarm budget:
+  aliases: [alarm budget, budget]
+  text: >-
+    The alarm budget is the most false alerts per thousand bins that a detector may raise. It was
+    fixed before any result, and every threshold was set on validation to stay within it.
+bin:
+  aliases: [bin, bins, bin width]
+  text: >-
+    A bin is a fixed slice of time; each detector makes one decision per bin. Bin width is a
+    protocol constant in raw dataset time units.
+lead:
+  aliases: [lead, lead time, median lead, how early]
+  text: >-
+    Lead is how long before the shutdown an alert started. A longer lead gives more time to
+    finish a wafer or stop at a lot boundary.
+scoring window:
+  aliases: [scoring window, warning window, window, what counts, counts as a catch]
+  text: >-
+    An alert counts as a catch only if it starts inside a fixed window before a shutdown: early
+    enough to act on, not so early that it is unrelated. Alerts outside the window are false
+    alerts.
+recall:
+  aliases: [recall, caught, catch rate, detection rate]
+  text: >-
+    Recall is the share of eligible shutdowns that got an alert inside the scoring window. On
+    LAM 9600 it is the share of faulty wafers flagged.
+chance baseline:
+  aliases: [chance, random timing, random alarms, chance level, random]
+  text: >-
+    The chance baseline keeps each tool's alerts but moves them to random times. If a detector
+    catches no more than these shifted alerts, its catches are luck. It was computed after the
+    lock, so it is post-hoc.
+post-hoc:
+  aliases: [post-hoc, post hoc, exploratory, after the lock]
+  text: >-
+    Post-hoc means computed after the protocol was locked and the test run once. Post-hoc
+    analyses read stored scores only and cannot change the locked headline.
+lock:
+  aliases: [lock, locked, protocol lock, pre-registered, preregistered]
+  text: >-
+    The lock froze the protocol, the selected detector and its threshold before the test data
+    was opened. The PHM test was then run exactly once.
+synthetic control:
+  aliases: [synthetic, synthetic control, planted faults, planted, positive control]
+  text: >-
+    The synthetic control is a simulated fleet with planted faults: most have a slow warning
+    ramp, some are sudden. A good detector catches the ramps, misses the sudden ones and stays
+    quiet otherwise.
+LAM 9600:
+  aliases: [lam, lam 9600, lam9600, metal etch, real etch]
+  text: >-
+    LAM 9600 is a public metal-etch dataset with labelled faulty wafers. We use it for
+    wafer-level fault detection, a real-data check that the detectors find faults that leave a
+    signature; it is not early warning.
+PHM 2018:
+  aliases: [phm, phm 2018, phm2018, real fab, ion mill, flowcool]
+  text: >-
+    PHM 2018 is the real target: ion-mill etch tool logs with three FlowCool cooling fault
+    types. The challenge asked for time-to-failure regression with labels; we do label-free
+    early warning under an alarm budget.
+alert bug:
+  aliases: [bug, alert bug, splitting bug, split bug, the fix]
+  text: >-
+    The synthetic control found a bug: a partly filled bin at each recipe-step change closed the
+    open alert, so one warning ramp was split into several alerts that each counted against the
+    budget. It broke a pre-registered rule, was fixed after the lock with a test, and the locked
+    headline is unchanged.
+FD-kNN:
+  aliases: [fd-knn, fdknn, knn, nearest neighbor, nearest neighbour]
+  text: >-
+    FD-kNN scores how far a wafer or bin is from its nearest normal examples. It was added after
+    the LAM test and after the PHM lock, so it is exploratory. On LAM its declared pass did poorly
+    because several quantized features have zero spread on normal wafers and swamp the distance. A
+    second pass with changed scaling did much better, but it is post-hoc: it was run after the
+    first result was seen.
+wafer-level detection:
+  aliases: [wafer-level, wafer level, wafer-level detection, wafer-level fault detection]
+  text: >-
+    Wafer-level detection asks whether one finished wafer was etched normally, from summary
+    features of its sensor record. It is not early warning.
+B on LAM:
+  aliases: [b on lam, robust z on lam]
+  text: >-
+    B on LAM is the largest robust z-score over the wafer's features, scaled with the median and
+    MAD of normal wafers. It was added after the LAM test, exploratory.
+LOEO:
+  aliases: [loeo, leave one experiment out, leave-one-experiment-out, held-out experiment]
+  text: >-
+    Leave one experiment out: train on two LAM experiments and test on the third. It is a
+    robustness analysis added after the LAM test, and detection did not carry over.
+attribution:
+  aliases: [attribution, contribution, contributions, top sensors]
+  text: >-
+    Attribution ranks the sensors that contribute most to a flagged wafer's score. It shows
+    association: it can point an engineer at a sensor but does not show the cause.
